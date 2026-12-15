@@ -6,6 +6,7 @@ import { eventoWebhookWhatsappSchema } from "../../schemas/webhook-whatsapp.sche
 import type { ConfiguracaoWebhookWhatsapp } from "../../types/webhook-whatsapp.types";
 import { obterConfiguracaoWebhookWhatsapp } from "./configuracao-webhook-whatsapp";
 import { resumirEventoWebhookWhatsapp } from "./resumir-evento-webhook-whatsapp";
+import { responderTesteConversaWhatsapp } from "./teste-conversa/responder-teste-conversa-whatsapp";
 import { validarAssinaturaWebhookWhatsapp } from "./validar-assinatura-webhook-whatsapp";
 import { verificarInscricaoWebhookWhatsapp } from "./verificar-inscricao-webhook-whatsapp";
 
@@ -113,6 +114,11 @@ export async function responderEventoWebhookWhatsapp(request: Request) {
   // em `[Array]`, o que esconderia justamente o diagnóstico de falha de
   // entrega. O resumo já é seguro por construção.
   console.info("Webhook WhatsApp recebido.", JSON.stringify(resumo));
+
+  // Teste de conversa: responde "oi"/"teste" de números permitidos. Aguardado
+  // antes do 200 para o envio não ser cortado no ambiente serverless; a função
+  // nunca lança erro, então o webhook sempre confirma o recebimento.
+  await responderTesteConversaWhatsapp(corpoInterpretado.evento);
 
   return NextResponse.json({ received: true });
 }

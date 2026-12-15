@@ -43,3 +43,16 @@ export type PayloadTemplateAutenticacaoMeta = {
     ];
   };
 };
+
+/**
+ * Mensagem de texto livre. Só é entregue dentro da janela de 24 horas aberta
+ * pela última mensagem recebida do cliente.
+ */
+export type PayloadTextoLivreMeta = {
+  messaging_product: "whatsapp";
+  recipient_type: "individual";
+  /** Algarismos internacionais sem `+`, exatamente como a Meta enviou em `from`. */
+  to: string;
+  type: "text";
+  text: { preview_url: false; body: string };
+};

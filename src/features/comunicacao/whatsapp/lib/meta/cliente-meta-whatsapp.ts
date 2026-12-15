@@ -6,6 +6,7 @@ import { TIMEOUT_META_WHATSAPP_MS } from "../../constants/template-autenticacao-
 import type {
   ConfiguracaoWhatsappMeta,
   PayloadTemplateAutenticacaoMeta,
+  PayloadTextoLivreMeta,
   ResultadoEnvioOtpWhatsapp,
 } from "../../types/comunicacao-whatsapp.types";
 import { ErroComunicacaoWhatsapp } from "../erros-whatsapp";
@@ -19,10 +20,49 @@ type DependenciasClienteMeta = {
   timeoutMs: number;
 };
 
+/** Envio do template de autenticação (OTP). Comportamento inalterado. */
 export async function enviarTemplatePelaMeta(
   configuracao: ConfiguracaoWhatsappMeta,
   payload: PayloadTemplateAutenticacaoMeta,
   dependencias: Partial<DependenciasClienteMeta> = {},
+): Promise<ResultadoEnvioOtpWhatsapp> {
+  return enviarPayloadPelaMeta(
+    configuracao,
+    payload,
+    "A Meta recusou o envio da mensagem de autenticação.",
+    dependencias,
+  );
+}
+
+/**
+ * Envio de texto livre (`type: "text"`).
+ *
+ * A Meta só entrega texto livre dentro da janela de 24 horas aberta pela
+ * última mensagem do cliente; fora dela, apenas templates aprovados.
+ */
+export async function enviarTextoPelaMeta(
+  configuracao: ConfiguracaoWhatsappMeta,
+  payload: PayloadTextoLivreMeta,
+  dependencias: Partial<DependenciasClienteMeta> = {},
+): Promise<ResultadoEnvioOtpWhatsapp> {
+  return enviarPayloadPelaMeta(
+    configuracao,
+    payload,
+    "A Meta recusou o envio da mensagem de texto.",
+    dependencias,
+  );
+}
+
+/**
+ * Transporte único para a Graph API: mesmo endpoint, mesmo token, mesmo
+ * timeout e o mesmo tratamento de erro para qualquer tipo de mensagem.
+ * Fica privado ao módulo para que os chamadores só enviem payloads tipados.
+ */
+async function enviarPayloadPelaMeta(
+  configuracao: ConfiguracaoWhatsappMeta,
+  payload: PayloadTemplateAutenticacaoMeta | PayloadTextoLivreMeta,
+  mensagemRecusa: string,
+  dependencias: Partial<DependenciasClienteMeta>,
 ): Promise<ResultadoEnvioOtpWhatsapp> {
   const executarFetch = dependencias.fetch ?? fetch;
   const timeoutMs = dependencias.timeoutMs ?? TIMEOUT_META_WHATSAPP_MS;
@@ -44,11 +84,9 @@ export async function enviarTemplatePelaMeta(
     );
 
     if (!resposta.ok) {
-      throw new ErroComunicacaoWhatsapp(
-        "META_HTTP",
-        "A Meta recusou o envio da mensagem de autenticação.",
-        { statusHttp: resposta.status },
-      );
+      throw new ErroComunicacaoWhatsapp("META_HTTP", mensagemRecusa, {
+        statusHttp: resposta.status,
+      });
     }
 
     let corpo: unknown;

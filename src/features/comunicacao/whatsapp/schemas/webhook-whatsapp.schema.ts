@@ -56,7 +56,8 @@ export const eventoWebhookWhatsappSchema = z.object({
  *
  * Todos os campos são opcionais de propósito: este schema serve para extrair
  * um resumo seguro do que chegou, não para rejeitar payloads. O corpo textual
- * da mensagem é deliberadamente ignorado — ele nunca entra em log.
+ * (`text.body`) é lido apenas para o teste de conversa decidir se responde —
+ * ele nunca entra em log nem no resumo.
  */
 export const conteudoMudancaWebhookWhatsappSchema = z.object({
   messaging_product: z.string().optional(),
@@ -73,6 +74,7 @@ export const conteudoMudancaWebhookWhatsappSchema = z.object({
         from: z.string().optional(),
         type: z.string().optional(),
         timestamp: z.string().optional(),
+        text: z.object({ body: z.string().optional() }).optional(),
       }),
     )
     .optional(),
